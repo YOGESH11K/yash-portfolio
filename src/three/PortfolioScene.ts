@@ -147,12 +147,10 @@ export class PortfolioScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    // igloo-style grey-blue field, kept deep enough for white type to stay legible
-    this.renderer.setClearColor(0x252b35, 1);
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x252b35, 0.026);
+    this.scene.fog = new THREE.FogExp2(0x0a0e14, 0.026);
 
     this.camera = new THREE.PerspectiveCamera(
       46,
@@ -203,8 +201,8 @@ export class PortfolioScene {
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uTop: { value: new THREE.Color(0x39424f) },
-        uBottom: { value: new THREE.Color(0x1d232c) },
+        uTop: { value: new THREE.Color(0x0e1622) },
+        uBottom: { value: new THREE.Color(0x070a0f) },
       },
     });
     this.hazeMat = mat;
