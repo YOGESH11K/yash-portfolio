@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Intro from './components/Intro';
+import IglooIntro from './components/IglooIntro';
 import HUD from './components/HUD';
 import Scenes from './components/Scenes';
 import ProjectModal from './components/ProjectModal';
 import { PortfolioScene } from './three/PortfolioScene';
-import type { IntroPhase } from './three/PortfolioScene';
 import { scenes } from './data/content';
 
 function supportsWebGL(): boolean {
@@ -26,8 +25,6 @@ export default function App() {
   const rafRef = useRef(0);
 
   const [webgl] = useState(() => supportsWebGL());
-  const [phase, setPhase] = useState<IntroPhase>('loading');
-  const [introProgress, setIntroProgress] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   const [active, setActive] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -38,30 +35,18 @@ export default function App() {
     document.body.classList.add('intro-active');
     if (!webgl || !glRef.current) {
       document.body.classList.add('no-webgl');
-      // still run a DOM-only intro
-      setPhase('wireframe');
-      const t1 = setTimeout(() => setPhase('particles'), 700);
-      const t2 = setTimeout(() => setPhase('reveal'), 1500);
-      const t3 = setTimeout(() => setPhase('hero'), 2300);
-      const t4 = setTimeout(() => setPhase('done'), 3000);
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-        clearTimeout(t3);
-        clearTimeout(t4);
-      };
+      const t = setTimeout(() => setIntroDone(true), 900);
+      return () => clearTimeout(t);
     }
 
+    // The portfolio 3D world is kept in its finished state while the
+    // igloo-style opening plays on its own canvas above it.
     const s = new PortfolioScene(glRef.current, {
-      onPhase: (p, prog) => {
-        setPhase(p);
-        setIntroProgress(prog);
-      },
       onProjectClick: (id) => setModalId(id),
       onProjectHover: () => {},
     });
     sceneRef.current = s;
-    s.startIntro();
+    s.skipIntro();
 
     return () => {
       s.dispose();
@@ -73,22 +58,7 @@ export default function App() {
   const finishIntro = useCallback(() => {
     document.body.classList.remove('intro-active');
     setIntroDone(true);
-    setIntroProgress(1);
-    setPhase('done');
   }, []);
-
-  const skipIntro = useCallback(() => {
-    sceneRef.current?.skipIntro();
-    if (!sceneRef.current) finishIntro();
-  }, [finishIntro]);
-
-  // safety net: whatever happens, release the intro after 'done'
-  useEffect(() => {
-    if (phase === 'done' && !introDone) {
-      const t = setTimeout(finishIntro, 1200);
-      return () => clearTimeout(t);
-    }
-  }, [phase, introDone, finishIntro]);
 
   // -------------------------------------------------- scroll
   useEffect(() => {
@@ -153,14 +123,7 @@ export default function App() {
 
       <ProjectModal id={modalId} onClose={() => setModalId(null)} />
 
-      {!introDone && (
-        <Intro
-          phase={phase}
-          progress={introProgress}
-          onSkip={skipIntro}
-          onFinish={finishIntro}
-        />
-      )}
+      {!introDone && <IglooIntro onFinish={finishIntro} />}
     </>
   );
 }
