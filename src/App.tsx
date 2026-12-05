@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
 import Intro from './components/Intro';
+import CustomCursor from './components/CustomCursor';
 import HUD from './components/HUD';
 import Scenes from './components/Scenes';
 import ProjectModal from './components/ProjectModal';
@@ -23,6 +25,7 @@ export default function App() {
   const glRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<PortfolioScene | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const rafRef = useRef(0);
 
   const [webgl] = useState(() => supportsWebGL());
@@ -31,6 +34,7 @@ export default function App() {
   const [introDone, setIntroDone] = useState(false);
   const [active, setActive] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [float, setFloat] = useState(0.5);
   const [modalId, setModalId] = useState<string | null>(null);
 
   // -------------------------------------------------- scene setup
@@ -90,7 +94,7 @@ export default function App() {
     }
   }, [phase, introDone, finishIntro]);
 
-  // -------------------------------------------------- scroll
+  // -------------------------------------------------- eased scroll
   useEffect(() => {
     if (!introDone) return;
 
@@ -98,11 +102,10 @@ export default function App() {
       rafRef.current = 0;
       const track = trackRef.current;
       if (!track) return;
-      const rect = track.getBoundingClientRect();
       const total = track.offsetHeight - window.innerHeight;
-      const scrolled = -rect.top;
-      const p = total > 0 ? Math.min(Math.max(scrolled / total, 0), 1) : 0;
+      const p = total > 0 ? Math.min(Math.max(window.scrollY / total, 0), 1) : 0;
       setProgress(p);
+      setFloat((p * (scenes.length - 1)) % 1);
       sceneRef.current?.setScroll(p);
       const idx = Math.min(
         scenes.length - 1,
@@ -114,6 +117,33 @@ export default function App() {
     const onScroll = () => {
       if (!rafRef.current) rafRef.current = requestAnimationFrame(update);
     };
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      const lenis = new Lenis({
+        duration: 1.15,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+        touchMultiplier: 1.4,
+      });
+      lenisRef.current = lenis;
+      lenis.on('scroll', onScroll);
+
+      let lraf = 0;
+      const raf = (time: number) => {
+        lenis.raf(time);
+        lraf = requestAnimationFrame(raf);
+      };
+      lraf = requestAnimationFrame(raf);
+
+      return () => {
+        cancelAnimationFrame(lraf);
+        lenis.destroy();
+        lenisRef.current = null;
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      };
+    }
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -131,7 +161,8 @@ export default function App() {
     if (!track) return;
     const total = track.offsetHeight - window.innerHeight;
     const y = (i / (scenes.length - 1)) * total;
-    window.scrollTo({ top: y, behavior: 'smooth' });
+    if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.3 });
+    else window.scrollTo({ top: y, behavior: 'smooth' });
   }, []);
 
   return (
@@ -149,9 +180,13 @@ export default function App() {
         <HUD active={active} progress={progress} onNavigate={navigate} show={introDone} />
       )}
 
-      <Scenes active={introDone ? active : -1} onOpenProject={setModalId} />
+      <div className="scene-layer" style={{ ['--sp' as string]: float }}>
+        <Scenes active={introDone ? active : -1} onOpenProject={setModalId} />
+      </div>
 
       <ProjectModal id={modalId} onClose={() => setModalId(null)} />
+
+      {introDone && <CustomCursor />}
 
       {!introDone && (
         <Intro
