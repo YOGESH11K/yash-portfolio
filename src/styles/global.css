@@ -1451,12 +1451,32 @@ body.no-webgl .webgl-fallback {
     grid-template-columns: 1fr;
     gap: 28px;
   }
+  /* real portrait crops on mobile — keep the face in frame */
   .about-photo, .exp-photo {
-    aspect-ratio: 16 / 11;
-    max-height: 34vh;
+    aspect-ratio: 3 / 4;
+    max-height: 50vh;
+    width: min(100%, 300px);
+    margin-inline: auto;
   }
-  .about-photo img { object-position: center 22%; }
+  .about-photo img { object-position: center 20%; }
+  .exp-photo img { object-position: center 28%; }
+
   .education .content { grid-template-columns: 1fr; }
+
+  /* stronger scrim behind body copy so the 3D sphere does not swallow text */
+  .about-body::before,
+  .experience .content > div:last-child::before,
+  .edu-head::before,
+  .certifications .content::before,
+  .contact .content::before {
+    inset: -22px -18px;
+    background: radial-gradient(
+      ellipse at 50% 45%,
+      rgba(7, 10, 15, 0.94) 0%,
+      rgba(7, 10, 15, 0.8) 55%,
+      transparent 88%
+    );
+  }
 
   .overlay {
     align-items: flex-start;
@@ -1466,7 +1486,21 @@ body.no-webgl .webgl-fallback {
   .overlay .content { padding-top: 10px; padding-bottom: 90px; }
 
   .hero .content { justify-content: center; min-height: 80vh; }
-  .hero-portrait { display: none; }
+  /* first photo stays visible on mobile — compact portrait under the top bar */
+  .hero-portrait {
+    display: block;
+    left: auto;
+    right: 22px;
+    top: 112px;
+    transform: none;
+    width: 78px;
+  }
+  .hero-portrait span {
+    font-size: 7px;
+    letter-spacing: 0.08em;
+    padding: 5px 6px;
+    white-space: nowrap;
+  }
   .hero-name { font-size: clamp(2.6rem, 15vw, 5rem); }
 
   .projects .content, .skills .content { padding-top: 10px; }
